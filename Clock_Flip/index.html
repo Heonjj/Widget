@@ -1,0 +1,860 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="format-detection" content="telephone=no">
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Comfortaa:wght@300..700&family=IBM+Plex+Mono:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;1,100;1,200;1,300;1,400;1,500;1,600;1,700&family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&family=Source+Serif+4:ital,opsz,wght@0,8..60,200..900;1,8..60,200..900&display=swap"
+    rel="stylesheet">
+
+  <title>Flip Clock</title>
+  <style is:global>
+    * {
+      box-sizing: border-box
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background: transparent;
+      overflow: hidden;
+      -webkit-tap-highlight-color: transparent
+    }
+
+    .wrap {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+      font-family: var(--font, "Comfortaa", system-ui, sans-serif);
+      font-size: 6vmin
+    }
+
+    .panel {
+      display: flex;
+      position: relative;
+    }
+
+    .panel.on {
+      padding: var(--pad, .26em);
+      background: var(--outer);
+      border-radius: 14px;
+    }
+
+    .clock {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: .16em;
+      font-size: 1em;
+      user-select: none
+    }
+
+    .card {
+      position: relative;
+      width: 1.69em;
+      height: 1.76em;
+      perspective: 7em
+    }
+
+    .half {
+      position: absolute;
+      left: 0;
+      width: 100%;
+      height: .88em;
+      overflow: hidden;
+      background: var(--card, #d3e5ef)
+    }
+
+    .top,
+    .fold-top {
+      top: 0;
+      border-radius: var(--cr, .1em) var(--cr, .1em) 0 0;
+      height: calc(.88em + .5px)
+    }
+
+    .bottom,
+    .fold-bottom {
+      bottom: 0;
+      border-radius: 0 0 var(--cr, .1em) var(--cr, .1em)
+    }
+
+    .num {
+      position: absolute;
+      left: 0;
+      width: 100%;
+      height: 1.76em;
+      line-height: 1.76em;
+      text-align: center;
+      font-weight: 700;
+      font-size: 1em;
+      letter-spacing: -.02em;
+      color: var(--ink, #3a3830)
+    }
+
+    .num .d {
+      display: inline-block;
+      width: var(--digit-w, .65em);
+      text-align: center
+    }
+
+    .num .d.after-one {
+      transform: translate(calc(-1 * var(--one-gap, 0em)))
+    }
+
+    .top .num,
+    .fold-top .num {
+      top: 0
+    }
+
+    .bottom .num,
+    .fold-bottom .num {
+      top: -.88em
+    }
+
+    .fold-top {
+      transform-origin: bottom center;
+      z-index: 9;
+      backface-visibility: hidden;
+      opacity: 0
+    }
+
+    .fold-bottom {
+      transform-origin: top center;
+      z-index: 9;
+      backface-visibility: hidden;
+      transform: rotateX(90deg);
+      opacity: 0
+    }
+
+    .card:after {
+      content: "";
+      position: absolute;
+      left: 0;
+      width: 100%;
+      top: calc(50% - .5px);
+      height: 2px;
+      background: var(--seam, rgba(0, 0, 0, .08));
+      z-index: 10
+    }
+
+    .card:before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: var(--cr, .1em);
+      border: 1px solid var(--card-border, transparent);
+      z-index: 10;
+      pointer-events: none
+    }
+
+    .ampm {
+      position: absolute;
+      bottom: .14em;
+      right: .18em;
+      font-size: var(--corner-size, .24em);
+      font-weight: 700;
+      letter-spacing: .025em;
+      color: var(--ink, #3a3830);
+      opacity: .72;
+      z-index: 11
+    }
+
+    .corner {
+      position: absolute;
+      bottom: .14em;
+      left: .18em;
+      font-size: var(--corner-size, .24em);
+      font-weight: 700;
+      letter-spacing: .025em;
+      color: var(--ink, #3a3830);
+      opacity: .72;
+      z-index: 11;
+      text-transform: uppercase;
+      white-space: nowrap
+    }
+
+    .gearmenu {
+      position: absolute;
+      bottom: max(.74em, 13px);
+      left: .74em;
+      font-size: .148em;
+      display: flex;
+      align-items: center;
+      gap: 0;
+      padding: 0;
+      border-radius: 999px;
+      overflow: hidden;
+      background: #fff;
+      box-shadow: 0 1px 3px #00000021, 0 0 0 .5px #0000000a;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .18s ease;
+      z-index: 20;
+      -webkit-tap-highlight-color: transparent
+    }
+
+    .gearmenu a {
+      display: flex;
+      align-items: center;
+      gap: .42em;
+      font-family: Comfortaa, system-ui, sans-serif;
+      font-size: 1em;
+      font-weight: 700;
+      letter-spacing: .03em;
+      padding: .52em .82em .52em .68em;
+      border-radius: 999px;
+      color: #3a3830ad;
+      text-decoration: none;
+      white-space: nowrap;
+      transition: color .15s ease
+    }
+
+    .gearmenu a svg {
+      width: 1.16em;
+      height: 1.16em;
+      stroke-width: 2;
+      flex-shrink: 0
+    }
+
+    @media(hover: hover)and (pointer:fine) {
+      .gearmenu a:hover {
+        color: #3a3830
+      }
+
+      .panel:hover .gearmenu {
+        opacity: 1;
+        pointer-events: auto
+      }
+    }
+
+    .panel.peek .gearmenu {
+      opacity: 1;
+      pointer-events: auto
+    }
+
+    .gearmenu:focus-within {
+      opacity: 1;
+      pointer-events: auto
+    }
+
+    .gearmenu a:focus-visible {
+      outline: 2px solid #3a3830;
+      outline-offset: 2px
+    }
+
+    :root[data-theme=dark] .gearmenu {
+      background: #2f2f2f;
+      box-shadow: 0 1px 3px #00000057, 0 0 0 1px #ffffff24
+    }
+
+    :root[data-theme=dark] .gearmenu a {
+      color: #ffffffb8
+    }
+
+    @media(hover: hover)and (pointer:fine) {
+      :root[data-theme=dark] .gearmenu a:hover {
+        color: #fff
+      }
+    }
+
+    :root[data-theme=dark] .gearmenu a:focus-visible {
+      outline-color: #ffffffd9
+    }
+
+    @media(prefers-reduced-motion:reduce) {
+
+      .gearmenu,
+      .gearmenu a {
+        transition: none
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="wrap">
+    <div class="panel" id="panel">
+      <div class="clock" id="clock" role="img" aria-label="Flip clock"></div>
+    </div>
+    <div class="gearmenu" id="gear-menu">
+      <a class="gearbtn" id="btn-gear" href="https://mindfulsetups.com/notion/widgets/flip-clock" target="_blank"
+        rel="noopener noreferrer" aria-label="Customize this widget" title="Customize this widget">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+          stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="3"></circle>
+          <path
+            d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z">
+          </path>
+        </svg>
+        <span>Customize</span>
+      </a>
+    </div>
+  </div>
+  <noscript>
+    <style>
+      .fallback {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+        text-align: center;
+        font-family: Comfortaa, system-ui, -apple-system, Segoe UI, sans-serif;
+        color: #4a4a4a;
+        box-sizing: border-box
+      }
+
+      .msg {
+        font-size: 13px;
+        line-height: 1.6;
+        font-weight: 400;
+        max-width: 340px
+      }
+    </style>
+    <div class="fallback" role="note">
+      <div class="msg">
+        <b>JavaScript</b> must be enabled in your browser to ensure the proper functionality of this application.
+        <b>chrome://settings/content/javascript</b>
+      </div>
+    </div>
+  </noscript>
+  <script type="text/javascript" src="https://code.jquery.com/jquery-3.1.0.js"></script>
+  <script>
+    (function () {
+      const lightColorPalette = {
+        gray: "#f9f8f7",
+        brown: "#f5ede9",
+        orange: "#fbebde",
+        yellow: "#f9f3dc",
+        green: "#e8f1ec",
+        blue: "#e5f2fc",
+        purple: "#f3ebf9",
+        pink: "#fae9f1",
+        red: "#fce9e7",
+        white: "#ffffff"
+      };
+
+      const darkColorPalette = {
+        gray: "#383836",
+        brown: "#45362d",
+        orange: "#53361f",
+        yellow: "#504425",
+        green: "#263d30",
+        blue: "#233850",
+        purple: "#3c2d47",
+        pink: "#4e2b3c",
+        red: "#502c29",
+        white: "#ffffff"
+      };
+
+      const inkColorPalette = {
+        gray: "#7d7a75",
+        brown: "#9f765a",
+        orange: "#d27b2d",
+        yellow: "#cb9434",
+        green: "#50946e",
+        blue: "#387dc9",
+        purple: "#9a6bb4",
+        pink: "#c14c8a",
+        red: "#cf5148"
+      };
+
+      const darkTheme = true;
+      const cardColor = (darkTheme ? darkColorPalette : lightColorPalette).blue;
+      const showPanel = true; // 뒷 판넬 출력
+      const showSeconds = true; // 초 카드 생성
+      const showDate = false; // 날짜 출력
+      const dateFormat = "us"; // 날짜 서순 us / uk
+      const showGear = true; // 설정 없애기
+
+      if (darkTheme) {
+        document.documentElement.dataset.theme = "dark";
+        document.documentElement.style.background = "#191919";
+        document.body.style.background = "#191919";
+      }
+      if (showPanel) {
+        $("#panel").addClass("on");
+      }
+
+      // 밝기 계산
+      function calculateBrightness(hexColor) {
+        const hex = hexColor.replace("#", "");
+        return (
+          0.299 * parseInt(hex.slice(0, 2), 16) +
+          0.587 * parseInt(hex.slice(2, 4), 16) +
+          0.114 * parseInt(hex.slice(4, 6), 16)
+        ) / 255;
+      }
+
+      // 지정한 색상을 기반으로 UI의 바깥쪽 영역에 어울리는 색상을 자동 생성
+      function convertHexToHsl(hexColor) {
+        const hex = hexColor.replace("#", "");
+        const red = parseInt(hex.slice(0, 2), 16) / 255;
+        const green = parseInt(hex.slice(2, 4), 16) / 255;
+        const blue = parseInt(hex.slice(4, 6), 16) / 255;
+        const max = Math.max(red, green, blue);
+        const min = Math.min(red, green, blue);
+        const lightness = (max + min) / 2;
+        const difference = max - min;
+        let hue = 0;
+        let saturation = 0;
+        if (difference > 0.0001) {
+          saturation = lightness > 0.5
+            ? difference / (2 - max - min)
+            : difference / (max + min);
+          if (max === red) {
+            hue = (green - blue) / difference +
+              (green < blue ? 6 : 0);
+          } else if (max === green) {
+            hue = (blue - red) / difference + 2;
+          } else {
+            hue = (red - green) / difference + 4;
+          }
+          hue *= 60;
+        }
+        return {
+          h: hue,
+          s: saturation,
+          l: lightness
+        };
+      }
+      function generateOuterColor(hexColor) {
+        const hsl = convertHexToHsl(hexColor);
+        const isDark = hsl.l <= 0.5;
+        const lightness = isDark
+          ? Math.max(0.11, (hsl.l - 0.06) * 0.9)
+          : Math.min(0.97, (hsl.l - 0.12) * 1.1);
+        const saturation = Math.min(0.72, hsl.s * 1.1);
+        return "hsl(" +
+          hsl.h.toFixed(1) + "," +
+          (saturation * 100).toFixed(1) + "%," +
+          (Math.max(0, Math.min(1, lightness)) * 100).toFixed(1) +
+          "%)";
+      }
+
+      // 글자색 결정
+      const isCardBright = calculateBrightness(cardColor) > 0.62;
+      let inkColor = isCardBright ? "#3a3830" : "#ffffff";
+
+      // 서브 판넬 배경색 설정
+      let outerColor = generateOuterColor(cardColor);
+
+      // CSS 사용자 정의 속성 설정
+      const fontStyle = "sans";
+      const fontFamilies = {
+        rounded: "'Comfortaa', system-ui, sans-serif",
+        sans: "'Inter', system-ui, sans-serif",
+        serif: "'Source Serif 4', Georgia, serif",
+        mono: "'IBM Plex Mono', ui-monospace, monospace",
+        block: "'Archivo Black', system-ui, sans-serif"
+      };
+
+      const digitWidths = {
+        rounded: ".65em",
+        sans: ".673em",
+        serif: ".566em",
+        mono: ".597em",
+        block: ".664em"
+      };
+
+      const oneDigitSpacing = {
+        rounded: ".094em",
+        sans: ".109em",
+        serif: "0em",
+        mono: "0em",
+        block: "0em"
+      };
+
+      const cornerSizes = {
+        rounded: ".216em",
+        sans: ".216em",
+        serif: ".216em",
+        mono: ".207em",
+        block: ".198em"
+      };
+
+      const rootStyle = document.documentElement.style;
+      rootStyle.setProperty("--font", fontFamilies[fontStyle]);
+      rootStyle.setProperty("--digit-w", digitWidths[fontStyle]); // 시계 문자 너비
+      rootStyle.setProperty("--one-gap", oneDigitSpacing[fontStyle]); // 마지막 초? 갭
+      rootStyle.setProperty("--corner-size", cornerSizes[fontStyle]); // 코너 문자 크기
+
+      rootStyle.setProperty("--card", cardColor);
+      rootStyle.setProperty("--ink", inkColor);
+      rootStyle.setProperty("--cr", "12px"); // 메인 판넬 모딱
+
+      const panelPadding = 0.26;
+      rootStyle.setProperty("--pad", panelPadding + "em"); // 서브 판넬 패딩
+      rootStyle.setProperty("--outer", outerColor);
+
+
+      // 카드 가운데 줄 색
+      rootStyle.setProperty(
+        "--seam", isCardBright ? "rgba(0,0,0,.08)" : "rgba(255,255,255,.14)"
+      );
+
+      // 판넬 하얀색일시 카드 테두리 생성
+      const isCardWhite = cardColor.toLowerCase() === "#ffffff";
+      const needsCardBorder = showPanel && isCardWhite && !darkTheme;
+      rootStyle.setProperty(
+        "--card-border",
+        needsCardBorder
+          ? isCardBright
+            ? "rgba(0,0,0,.09)"
+            : "rgba(255,255,255,.18)"
+          : "transparent"
+      );
+
+      // 판넬 크기 조절
+      function resizeClock() {
+        const viewportWidth = Math.max(30, window.innerWidth);
+        const viewportHeight = Math.max(30, window.innerHeight);
+
+        const digitCount = showSeconds ? 3 : 2; // 카드 갯수
+        const panelPaddingSize = showPanel ? panelPadding * 2 : 0; // 좌우 총 2번이라 *2인듯?
+
+        const clockWidth =
+          digitCount * 1.69 + // 카드 너비?
+          (digitCount - 1) * 0.16 + // 카드 사이 간격?
+          panelPaddingSize;
+
+        const clockHeight = 1.76 + panelPaddingSize;
+
+        const fontSize = Math.min(
+          viewportWidth / clockWidth,
+          viewportHeight / clockHeight
+        ) * 0.995;
+
+        $(".wrap").css("font-size", fontSize + "px"); // 폰트 사이즈
+      }
+
+      // 카드 생성 함수
+      function createClockCard() {
+        const cardElement = document.createElement("div");
+        cardElement.className = "card";
+        cardElement.dataset.val = ""; // 나중에 시계 숫자를 업데이트할 때 현재 숫자를 저장하거나 비교
+        cardElement.innerHTML =
+          '<div class="half top"><span class="num">00</span></div>' +
+          '<div class="half bottom"><span class="num">00</span></div>' +
+          '<div class="half fold-top"><span class="num">00</span></div>' +
+          '<div class="half fold-bottom"><span class="num">00</span></div>';
+        return cardElement;
+      }
+
+      // 카드 추가
+      const hourCard = createClockCard();
+      const minuteCard = createClockCard();
+
+      const clockElement = $("#clock");
+      clockElement.append(hourCard);
+      clockElement.append(minuteCard);
+
+      let secondCard = null;
+      if (showSeconds) {
+        secondCard = createClockCard();
+        clockElement.append(secondCard);
+      }
+      const lastClockCard = secondCard || minuteCard;
+
+      // 오전 / 오후 표시
+      const ampmElement = document.createElement("div");
+      ampmElement.className = "ampm";
+      lastClockCard.appendChild(ampmElement);
+
+      // 날짜 및 요일 표시
+      const dateElement = document.createElement("div");
+      dateElement.className = "corner";
+      hourCard.appendChild(dateElement);
+
+
+      // 설정 버튼 초기화
+      (function initializeGearMenu() {
+        const gearMenu = document.getElementById("gear-menu"); // 메뉴 전체
+        const panelElement = document.getElementById("panel");
+
+        if (!gearMenu || !panelElement) {
+          return;
+        }
+
+        if (!showGear) {
+          gearMenu.remove();
+          return;
+        }
+
+        panelElement.appendChild(gearMenu); // 이건 왜?
+
+        // 모바일 터치 환경 지원 코드
+        let hideMenuTimeout = null;
+        function toggleGearMenu(event) { // 터치시 실행
+          const clickedGearButton =
+            event.target &&
+            event.target.closest &&
+            event.target.closest(".gearbtn");
+          if (event.pointerType === "mouse" || clickedGearButton) { // 마우스 클릭은 무시
+            return;
+          }
+          if (hideMenuTimeout) {
+            clearTimeout(hideMenuTimeout); // 기존 타이머 취소
+          }
+          if (panelElement.classList.contains("peek")) { // 메뉴가 이미 표시되어 있는지 확인
+            panelElement.classList.remove("peek");
+            return;
+          }
+          panelElement.classList.add("peek");
+          hideMenuTimeout = setTimeout(function () { // 2.82초 후에 peek클래스를 제거
+            panelElement.classList.remove("peek");
+          }, 2820);
+        }
+        // 터치 이벤트 등록
+        if (window.PointerEvent) {
+          panelElement.addEventListener("pointerdown", toggleGearMenu, {
+            passive: true
+          });
+        } else {
+          panelElement.addEventListener("touchstart", toggleGearMenu, {
+            passive: true
+          });
+        }
+      })();
+
+      // 숫자 문자열을 개별 문자 요소로 분리
+      function renderDigits(numberElement, numberText) {
+        numberElement.textContent = ""; // 기존 내용 비우기
+
+        for (let index = 0; index < numberText.length; index++) {
+          const digitElement = document.createElement("span");
+          const digit = numberText.charAt(index); // 문자열에서 지정한 위치의 문자를 가져오는 메서드
+          digitElement.className =
+            "d" +
+            (
+              index > 0 && numberText.charAt(index - 1) === "1"
+                ? " after-one"
+                : ""
+            );
+          digitElement.textContent = digit;
+          numberElement.appendChild(digitElement);
+        }
+      }
+
+      // 숫자를 갱신하고 플립 애니메이션을 실행
+      function updateFlipCard(cardElement, newValue, forceUpdate) {
+        if (cardElement.dataset.val === newValue && !forceUpdate) {
+          return; // data-val에 저장된 기존 숫자와 새 숫자가 같으면 아무것도 하지 않고 종료
+        }
+
+        if (cardElement._flipTimeout1) { // 이전 애니메이션에서 예약했던 타이머를 취소
+          clearTimeout(cardElement._flipTimeout1); // 사용자 정의 속성을 추가?
+          cardElement._flipTimeout1 = 0;
+        }
+
+        if (cardElement._flipTimeout2) {
+          clearTimeout(cardElement._flipTimeout2);
+          cardElement._flipTimeout2 = 0;
+        }
+
+        const topNumber = cardElement.querySelector(".top .num");
+        const bottomNumber = cardElement.querySelector(".bottom .num");
+        const topFold = cardElement.querySelector(".fold-top");
+        const bottomFold = cardElement.querySelector(".fold-bottom");
+        const topFoldNumber = topFold.querySelector(".num");
+        const bottomFoldNumber = bottomFold.querySelector(".num");
+
+        const previousValue = cardElement.dataset.val; // 이전 숫자 저장 및 새 숫자 기록
+        cardElement.dataset.val = newValue;
+
+        // 최초 렌더링 또는 강제 갱신
+        if (forceUpdate || previousValue === "") {
+          renderDigits(topNumber, newValue);
+          renderDigits(bottomNumber, newValue);
+          renderDigits(topFoldNumber, newValue);
+          renderDigits(bottomFoldNumber, newValue);
+
+          topFold.style.transition = "none";
+          topFold.style.transform = "rotateX(0deg)";
+          topFold.style.opacity = "0";
+          bottomFold.style.transition = "none";
+          bottomFold.style.transform = "rotateX(90deg)";
+          bottomFold.style.opacity = "0";
+          return;
+        }
+
+        // 실제 숫자 변경 애니메이션
+        renderDigits(topNumber, newValue);
+        renderDigits(bottomNumber, previousValue);
+        renderDigits(topFoldNumber, previousValue);
+        renderDigits(bottomFoldNumber, newValue);
+
+        topFold.style.transition = "none";
+        topFold.style.transform = "rotateX(0deg)";
+        topFold.style.opacity = "1";
+        bottomFold.style.transition = "none";
+        bottomFold.style.transform = "rotateX(90deg)";
+        bottomFold.style.opacity = "1";
+
+        // 위쪽 카드가 접히는 애니메이션
+        requestAnimationFrame(function () {
+          requestAnimationFrame(function () {
+            topFold.style.transition = "transform .3s cubic-bezier(.4,0,.6,1)";
+            topFold.style.transform = "rotateX(-90deg)";
+          });
+        });
+
+        // 아래쪽 카드가 펼쳐지는 애니메이션
+        cardElement._flipTimeout1 = setTimeout(function () {
+          cardElement._flipTimeout1 = 0;
+
+          bottomFold.style.transition = "transform .3s cubic-bezier(.4,.4,.2,1)";
+          bottomFold.style.transform = "rotateX(0deg)";
+        }, 300);
+
+        // 0.61초 후 애니메이션 정리
+        cardElement._flipTimeout2 = setTimeout(function () {
+          cardElement._flipTimeout2 = 0;
+
+          renderDigits(bottomNumber, newValue);
+
+          topFold.style.opacity = "0";
+          bottomFold.style.opacity = "0";
+        }, 610);
+      }
+
+      // 월 이름과 요일 이름
+      const monthNames = [
+        "Jan", "Feb", "Mar", "Apr", "May", "Jun",
+        "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"
+      ];
+      const dayNames = [
+        "Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"
+      ];
+
+      // 날짜 표시 형식
+      function formatDate(date) {
+        let formattedDate = "";
+        try {
+          const day = date.getDate();
+          const month = monthNames[date.getMonth()];
+          formattedDate = dateFormat === "us"
+            ? month + " " + day
+            : day + " " + month;
+        } catch {
+          formattedDate = "";
+        }
+        return formattedDate.toUpperCase();
+      }
+
+      // 시계 업데이트
+      let isInitialRender = true; // 최초 렌더링인지 확인하는 변수
+      let lastUpdateTimestamp = 0; // 마지막 업데이트 시각을 기록하는 변수
+      function updateClock() {
+        const currentTimestamp = Date.now(); // 현재 시간을 밀리초 단위로 가져오기
+        const shouldForceUpdate = currentTimestamp - lastUpdateTimestamp > 2000; // 마지막 업데이트 이후 2초 이상 지났는지 확인
+        lastUpdateTimestamp = currentTimestamp;
+
+        const currentDate = new Date(); // 현재 시간 가져오기
+        let hours = currentDate.getHours();
+        let ampm = "";
+        // 12시간제 처리
+        ampm = hours >= 12 ? "PM" : "AM";
+        hours = hours % 12;
+        if (hours === 0) {
+          hours = 12;
+        }
+        ampmElement.textContent = ampm;
+        // 시, 분, 초 카드 업데이트
+        updateFlipCard(
+          hourCard,
+          formatTwoDigits(hours),
+          isInitialRender || shouldForceUpdate
+        );
+        updateFlipCard(
+          minuteCard,
+          formatTwoDigits(currentDate.getMinutes()),
+          isInitialRender || shouldForceUpdate
+        );
+        if (secondCard) {
+          updateFlipCard(
+            secondCard,
+            formatTwoDigits(currentDate.getSeconds()),
+            isInitialRender || shouldForceUpdate
+          );
+        }
+
+        // 요일과 날짜 표시
+        const dateParts = [];
+        dateParts.push(dayNames[currentDate.getDay()]); // 요일 출력
+        if (showDate) {
+          dateParts.push(formatDate(currentDate)); // 날짜 출력
+        }
+        dateElement.textContent = dateParts.join(", ");
+
+        isInitialRender = false;
+      }
+
+      // 숫자를 두 자리 문자열로 변환
+      function formatTwoDigits(number) {
+        return (number < 10 ? "0" : "") + number; // 입력=1 , 반환="01"
+      }
+
+      // 초기 크기 조정
+      resizeClock();
+      // 브라우저 크기 변경 감지
+      window.addEventListener("resize", resizeClock, {
+        passive: true
+      });
+      // 페이지 로딩 직후 레이아웃이 안정된 후 크기 재조정
+      setTimeout(resizeClock, 300);
+      setTimeout(resizeClock, 1200);
+      // 웹 폰트 로딩 완료 후 크기 재조정
+      if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(resizeClock);
+      }
+
+      // 최초 업데이트
+      updateClock();
+      setInterval(updateClock, 250);
+
+      // 페이지가 다시 보일 때 시계 갱신
+      function refreshClockWhenVisible() {
+        if (!document.hidden) {
+          lastUpdateTimestamp = 0;
+          updateClock();
+        }
+      }
+
+      document.addEventListener(
+        "visibilitychange",
+        refreshClockWhenVisible
+      );
+
+      window.addEventListener(
+        "pageshow",
+        refreshClockWhenVisible
+      );
+
+      // 시계가 화면에 다시 나타날 때 갱신
+      if (window.IntersectionObserver) {
+        new IntersectionObserver(function (entries) {
+          for (let entryIndex = 0; entryIndex < entries.length; entryIndex++) {
+            if (entries[entryIndex].isIntersecting) {
+              refreshClockWhenVisible();
+              return;
+            }
+          }
+        }).observe(document.body);
+      }
+    })();
+  </script>
+</body>
+
+</html>
